@@ -3,6 +3,22 @@
 All notable changes to this module are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **A redraw no longer sends the screen back to the top.** The Pip-Boy learned
+  where its screen was scrolled to from the browser, which reports a scroll a
+  frame late. A redraw that came before that report (most often while tokens
+  were walking and the browser was busy) put the screen back at the top, and
+  the late report from the replaced screen then recorded the top as its
+  place. The place is now read off the screen itself as it is replaced.
+- **Someone moving a token no longer redraws your Pip-Boy.** A move changes
+  the MAP and nothing else, but every open Pip-Boy rebuilt its whole screen at
+  each leg of every token's walk, whichever tab was up. Now only a Pip-Boy
+  showing the MAP redraws; the others bring the MAP up to date when you turn
+  to it. Switching the token's light still lights the POWER lamp on any tab.
+
 ## [1.7.0] — 2026-11-21
 
 ### Added

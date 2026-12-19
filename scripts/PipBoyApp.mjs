@@ -158,6 +158,10 @@ export class PipBoyApp extends HandlebarsApplicationMixin(DocumentSheetV2) {
 	#mapMode = null;
 	#mapView = { zoom: null, panX: 0, panY: 0 };
 
+	/** A token has moved since the MAP was last drawn, while another tab was
+	 *  showing (see refreshMaps). */
+	#mapStale = false;
+
 	get title() {
 		return `Pip-Boy — ${this.actor?.name ?? ""}`;
 	}
@@ -320,6 +324,18 @@ export class PipBoyApp extends HandlebarsApplicationMixin(DocumentSheetV2) {
 		}
 	}
 
+	/** A token moved, so the MAP is out of date, and nothing else is. Only a
+	 *  Pip-Boy showing the MAP redraws for it: on any other tab a redraw is the
+	 *  whole screen rebuilt under the player, for a change they cannot see, at
+	 *  every step somebody else takes. The others redraw when they turn to it. */
+	static refreshMaps() {
+		for (const app of PipBoyApp.#instances.values()) {
+			if (!app.rendered) continue;
+			if (app.#activeTab === "map") app.render();
+			else app.#mapStale = true;
+		}
+	}
+
 	/** The Lonestar Edition puts itself away before the window goes: both
 	 *  screens collapse and the arm drops, in place of core's own animation. */
 	async _preClose(options) {
@@ -385,6 +401,7 @@ export class PipBoyApp extends HandlebarsApplicationMixin(DocumentSheetV2) {
 		context.inventory = this.#prepareInventory(actor);
 		context.data = this.#prepareData(actor, sys);
 		context.map = this.#prepareMap();
+		this.#mapStale = false;
 
 		context.layout = PipBoyApp.layout;
 		if (context.layout === "lonestar") {
@@ -1101,6 +1118,31 @@ export class PipBoyApp extends HandlebarsApplicationMixin(DocumentSheetV2) {
 		done?.();
 	}
 
+	/** A redraw replaces the whole screen. Where it is scrolled to is read off
+	 *  the screen itself, here, as the old one goes: the browser reports a
+	 *  scroll at its next frame, and a redraw that comes before that frame
+	 *  (the canvas busy with tokens walking, the window in the background)
+	 *  would put the screen back at a place it had already left, or at the top. */
+	_replaceHTML(result, content, options) {
+		this.#keepScroll();
+		return super._replaceHTML(result, content, options);
+	}
+
+	#keepScroll() {
+		const root = this.element;
+		if (!root) return;
+		// Only what is laid out can say where it is: a hidden pane, or a
+		// minimized window, reads as the top whatever it was left at.
+		const pane = root.querySelector(".pip-pane.active");
+		if (pane?.clientHeight) this.#scroll[pane.dataset.tabContent] = pane.scrollTop;
+		// The readout is filled a moment after a redraw and is at its top until
+		// then, so only a place further down is taken from it.
+		const infoBody = root.querySelector(".pip-info-body");
+		if (infoBody?.scrollTop && this.#infoItemId && !this.#infoScrollFrozen) {
+			this.#infoScroll = { id: this.#infoItemId, top: infoBody.scrollTop };
+		}
+	}
+
 	_onRender(context, options) {
 		super._onRender(context, options);
 
@@ -1113,11 +1155,15 @@ export class PipBoyApp extends HandlebarsApplicationMixin(DocumentSheetV2) {
 		// throw away choices the player has made but not yet confirmed.
 		this.#levelUpWizard?.reattach();
 
-		// Track each pane's scroll so it can be restored across re-renders.
+		// Track each pane's scroll so it can be restored across re-renders. A
+		// scroll still waiting to be reported when its pane is replaced is
+		// reported afterwards, by a pane that is gone and reads as the top.
 		for (const pane of this.element.querySelectorAll(".pip-pane")) {
 			pane.addEventListener(
 				"scroll",
-				() => { this.#scroll[pane.dataset.tabContent] = pane.scrollTop; },
+				() => {
+					if (pane.isConnected) this.#scroll[pane.dataset.tabContent] = pane.scrollTop;
+				},
 				{ passive: true },
 			);
 		}
@@ -1921,6 +1967,8 @@ export class PipBoyApp extends HandlebarsApplicationMixin(DocumentSheetV2) {
 		// Clear the lower readout when moving to a different tab.
 		this.#infoItemId = null;
 		this.#renderInfo();
+		// Tokens moved while another tab was up: draw the MAP as it stands now.
+		if (tab === "map" && this.#mapStale) this.render();
 	}
 
 	static #onToggleMapMode(event, target) {

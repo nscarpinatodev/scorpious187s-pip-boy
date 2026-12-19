@@ -621,15 +621,19 @@ Hooks.on("deleteItem", (item) => PipBoyApp.refreshFor(item.parent));
 // token movement in ways that don't always surface those keys here — instead we
 // refresh whenever the configured party/scene token updates and read its live
 // position in PipBoyApp#prepareMap.
-function refreshMapForToken(tokenDoc) {
+// A move changes the MAP and nothing else, so only a Pip-Boy that is showing
+// the MAP redraws for it (`refreshMaps`); `everyTab` is for a change that shows
+// elsewhere on the screen too.
+function refreshMapForToken(tokenDoc, { everyTab = false } = {}) {
+	const refresh = () => (everyTab ? PipBoyApp.refreshAll() : PipBoyApp.refreshMaps());
 	// Local maps show the active scene, so any move there should re-centre them.
-	if (tokenDoc.parent?.id === canvas?.scene?.id) return PipBoyApp.refreshAll();
+	if (tokenDoc.parent?.id === canvas?.scene?.id) return refresh();
 	// World map: the configured scene / party token.
 	if (game.settings.get(MODULE_ID, "worldMapEnabled")) {
 		const sceneId = game.settings.get(MODULE_ID, "worldMapSceneId");
 		const actorId = game.settings.get(MODULE_ID, "worldMapActorId");
 		if (tokenDoc.parent?.id === sceneId || (actorId && tokenDoc.actorId === actorId)) {
-			PipBoyApp.refreshAll();
+			refresh();
 		}
 	}
 }
@@ -643,7 +647,10 @@ Hooks.on("updateToken", (tokenDoc, change) => {
 	const keys = Object.keys(foundry.utils.flattenObject(change ?? {}))
 		.filter((key) => key !== "_id" && !key.startsWith("_stats."));
 	if (keys.length && keys.every((key) => key.startsWith("flags."))) return;
-	refreshMapForToken(tokenDoc);
+	// The POWER lamp follows the token's light, whichever tab is up.
+	const lamp = keys.some((key) => key === "light" || key.startsWith("light.")
+		|| key.startsWith(`flags.${MODULE_ID}.`));
+	refreshMapForToken(tokenDoc, { everyTab: lamp });
 });
 
 // "Show on Pip-Boy map" checkbox in the Tile configuration sheet. The input is
