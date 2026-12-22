@@ -135,10 +135,9 @@ export class PipBoyTravel {
 		const payload = {
 			tokenUuid: document.uuid,
 			destination: { x: destination.x, y: destination.y },
-			userId: game.user.id,
 		};
 		if (game.user.isGM) {
-			this.travel(payload);
+			this.travel(payload, game.user);
 		} else {
 			ui.notifications?.info("Travelling…");
 			game.socket.emit(`module.${MODULE_ID}`, { action: "travel", ...payload });
@@ -150,12 +149,13 @@ export class PipBoyTravel {
 	/*  The journey (GM client)                                                */
 	/* ---------------------------------------------------------------------- */
 
-	static async travel({ tokenUuid, destination, userId }) {
+	/** `requester` is the user the journey is for: the GM who dragged the token,
+	 *  or the socket message's real sender. Without one nothing moves. */
+	static async travel({ tokenUuid, destination }, requester) {
 		if (!game.user.isGM) return;
 		const tokenDoc = await fromUuid(tokenUuid);
 		if (!tokenDoc) return;
-		const requester = game.users.get(userId);
-		if (requester && !tokenDoc.testUserPermission(requester, "OWNER")) return;
+		if (!requester || !tokenDoc.testUserPermission(requester, "OWNER")) return;
 
 		const scene = tokenDoc.parent;
 		const grid = scene?.grid;
