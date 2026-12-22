@@ -127,6 +127,8 @@ export class PipBoyVats {
 	static primeExtraDice(count) {
 		if (!(count > 0)) return;
 		const hookId = Hooks.on("renderDialog", (app, html) => {
+			// The Fallout system's roll dialogs are the older Application kind, so their
+			// hook still passes jQuery.
 			const element = html instanceof HTMLElement ? html : html?.[0];
 			const input = element?.querySelector(".extra-dice");
 			if (!input) return;
@@ -303,7 +305,7 @@ export class PipBoyVats {
 		// and let the new target's Defense stand — that is the point of
 		// retargeting. Setting it again afterwards still overrides.
 		if (message.flags?.falloutroll?.diceFace === "d20") {
-			update[`flags.${MODULE_ID}.-=difficulty`] = null;
+			update[`flags.${MODULE_ID}.difficulty`] = new foundry.data.operators.ForcedDeletion();
 		}
 		await message.update(update);
 

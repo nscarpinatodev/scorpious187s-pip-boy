@@ -1,7 +1,7 @@
 # Scorpious187's Pip Boy
 
 A **Pip-Boy interface** for the [Fallout: The Roleplaying Game](https://foundryvtt.com/packages/fallout)
-system on **Foundry VTT v13–v14**. Open it from the Token HUD to view a character's
+system on **Foundry VTT v14**. Open it from the Token HUD to view a character's
 status, inventory, data, and map on tabs — inside an authentic Pip-Boy casing,
 styled after the in-game Pip-Boy from Fallout 3 / 4 / New Vegas.
 
@@ -21,7 +21,7 @@ Then enable **Scorpious187's Pip Boy** in your world's module settings.
 
 ### Requirements
 
-- Foundry VTT **v13+** (verified on **v14**)
+- Foundry VTT **v14**
 - The **`fallout`** system (Fallout: The Roleplaying Game) **v11+**
 
 ---

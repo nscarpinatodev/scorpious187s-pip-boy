@@ -260,7 +260,7 @@ export class PipBoyTravel {
 			// Always clear, so an error can't strand the token as un-draggable.
 			await tokenDoc.update({
 				[`flags.${MODULE_ID}.travelling`]: false,
-				[`flags.${MODULE_ID}.-=stopTravel`]: null,
+				[`flags.${MODULE_ID}.stopTravel`]: new foundry.data.operators.ForcedDeletion(),
 			});
 			await TravelDial.finish(encounter ? "TRAVEL HALTED" : "ARRIVED");
 		}

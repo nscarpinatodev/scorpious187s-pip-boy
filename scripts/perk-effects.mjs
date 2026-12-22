@@ -171,10 +171,6 @@ export class PerkEffects {
 	 * Build the ActiveEffect data for a perk, or null when the definition
 	 * carries no effect (Tag!, for instance, only tags a skill).
 	 *
-	 * The legacy `changes` shape is used deliberately: v13 stores changes there,
-	 * and v14 migrates them to `system.changes` on the way in. Writing the v14
-	 * shape would break the module's stated v13 support.
-	 *
 	 * @param {object} perk         `{name, img}` of the perk the effect belongs to.
 	 * @param {object} definition   The preset or hand-built definition.
 	 * @param {object} [choice]     `{attr, label}` from the wizard's question.
@@ -188,19 +184,24 @@ export class PerkEffects {
 			: target.path.replace("{attr}", choice.attr ?? definition.attr ?? "str");
 		if (!key) return null;
 
-		const modes = CONST.ACTIVE_EFFECT_MODES;
-		const mode = definition.mode === "override" ? modes.OVERRIDE : modes.ADD;
+		// Stored as what it reads as, so "2" is the number 2.
+		let value = String(definition.value ?? "");
+		try {
+			value = JSON.parse(value);
+		} catch (_e) { /* plain text */ }
 
 		return {
 			name: choice.label ? `${perk.name} (${choice.label})` : perk.name,
 			img: perk.img ?? "icons/svg/aura.svg",
 			transfer: true,
-			changes: [{
-				key,
-				mode,
-				value: String(definition.value ?? ""),
-				priority: 20,
-			}],
+			system: {
+				changes: [{
+					key,
+					type: definition.mode === "override" ? "override" : "add",
+					value,
+					priority: 20,
+				}],
+			},
 		};
 	}
 

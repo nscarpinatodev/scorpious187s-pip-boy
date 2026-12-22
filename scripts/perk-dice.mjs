@@ -234,6 +234,8 @@ export class PerkDice {
 		const DialogD6 = globalThis.fallout?.DialogD6;
 		if (!DialogD6 || !(app instanceof DialogD6) || app.falloutRoll) return;
 
+		// The Fallout system's roll dialogs are the older Application kind, so their
+		// hook still passes jQuery.
 		const root = html instanceof HTMLElement ? html : html?.[0];
 		const extra = root?.querySelector(".extra-dice");
 		if (!extra || root.querySelector(".pip-perk-dice")) return;
