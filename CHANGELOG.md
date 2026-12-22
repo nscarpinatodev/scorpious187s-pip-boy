@@ -3,6 +3,20 @@
 All notable changes to this module are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## [1.8.0] — 2026-12-22
+
+### Changed
+
+- **Foundry 14 is now required.** On Foundry 13, stay on 1.7.1.
+
+### Fixed
+
+- **A player can no longer pose as someone else.** Dropping an item, handing
+  one over and hex travel are done by the GM's client when a player asks. It
+  took the player's name from the request itself, which could be faked from the
+  browser console to move another player's items or token. It now uses the
+  sender Foundry's server reports, and refuses a request from anyone unknown.
+
 ## [1.7.1] — 2026-12-22
 
 ### Fixed
