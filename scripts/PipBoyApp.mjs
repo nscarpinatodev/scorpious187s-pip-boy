@@ -1642,9 +1642,7 @@ export class PipBoyApp extends HandlebarsApplicationMixin(DocumentSheetV2) {
 				if (await PipBoyApp.dropToGround(payload)) return;
 			} else if (game.users.activeGM) {
 				// Players can't create tokens or actors; the GM's client does it.
-				game.socket.emit(`module.${MODULE_ID}`, {
-					action: "dropItem", ...payload, userId: game.user.id,
-				});
+				game.socket.emit(`module.${MODULE_ID}`, { action: "dropItem", ...payload });
 				ui.notifications?.info(`Dropping ${item.name}…`);
 				return;
 			} else {
@@ -1724,7 +1722,6 @@ export class PipBoyApp extends HandlebarsApplicationMixin(DocumentSheetV2) {
 				sourceActorId: this.actor.id,
 				targetActorId: target.id,
 				itemId: item.id,
-				userId: game.user.id,
 			});
 			ui.notifications?.info(`Transfer of ${item.name} sent to the GM.`);
 		}

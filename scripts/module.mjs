@@ -505,15 +505,19 @@ Hooks.once("ready", () => {
 
 	// Cross-player item transfers: players can't create items on actors they
 	// don't own, so the active GM's client executes the move on their behalf.
-	game.socket.on(`module.${MODULE_ID}`, async (msg) => {
+	// Who is asking is the second argument, which Foundry's server fills in from
+	// the sender's own login. Everything in the message is written by the
+	// sending client and can be faked, so never take a user from there.
+	game.socket.on(`module.${MODULE_ID}`, async (msg, senderId) => {
 		if (!game.users.activeGM?.isSelf) return; // exactly one executor
+		const requester = game.users.get(senderId);
+		if (!requester) return;
 
 		// Dropping to the canvas needs token/actor creation rights.
 		if (msg?.action === "dropItem") {
 			const source = await fromUuid(msg.actorUuid);
 			const actor = source?.actor ?? source;
-			const requester = game.users.get(msg.userId);
-			if (!actor || !requester) return;
+			if (!actor) return;
 			if (!actor.testUserPermission(requester, "OWNER")) return;
 			await PipBoyApp.dropToGround(msg);
 			return;
@@ -521,7 +525,7 @@ Hooks.once("ready", () => {
 
 		// Hex travel: players can't advance world time or draw tables.
 		if (msg?.action === "travel") {
-			await PipBoyTravel.travel(msg);
+			await PipBoyTravel.travel(msg, requester);
 			return;
 		}
 
@@ -529,8 +533,7 @@ Hooks.once("ready", () => {
 		const source = game.actors.get(msg.sourceActorId);
 		const target = game.actors.get(msg.targetActorId);
 		const item = source?.items.get(msg.itemId);
-		const requester = game.users.get(msg.userId);
-		if (!source || !target || !item || !requester) return;
+		if (!source || !target || !item) return;
 		// The requester must own the actor the item is leaving.
 		if (!source.testUserPermission(requester, "OWNER")) return;
 		await target.createEmbeddedDocuments("Item", [item.toObject()]);
