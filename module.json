@@ -4,7 +4,7 @@
 	"description": "A Pip-Boy interface for the Fallout: The Roleplaying Game system. Opens from the Token HUD and shows HP / limbs / SPECIAL, inventory, and character data across tabs, styled after the in-game Pip-Boy from Fallout 3 / 4 / New Vegas.",
 	"version": "1.7.1",
 	"compatibility": {
-		"minimum": "13",
+		"minimum": "14",
 		"verified": "14"
 	},
 	"relationships": {

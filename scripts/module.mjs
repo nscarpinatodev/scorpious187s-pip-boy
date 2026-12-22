@@ -557,11 +557,10 @@ Hooks.on("preDeleteItem", (...args) => AmmoLog.onPreDeleteItem(...args));
 // V.A.T.S. — stamp targets onto fallout roll cards at creation (rolling client
 // only) and add the damage-application block when cards render.
 Hooks.on("preCreateChatMessage", (message) => PipBoyVats.onPreCreateChatMessage(message));
-Hooks.on("renderChatMessageHTML", (message, html) => {
-	const element = html instanceof HTMLElement ? html : html?.[0];
+Hooks.on("renderChatMessageHTML", (message, element) => {
 	PipBoyVats.onRenderChatMessageHTML(message, element);
 	PipBoyTravel.onRenderChatMessageHTML(message, element);
-	if (element && message.flags?.[MODULE_ID]?.travelReturn && game.user.isGM) {
+	if (message.flags?.[MODULE_ID]?.travelReturn && game.user.isGM) {
 		element.querySelector(".pip-travel-return")?.addEventListener("click", (event) => {
 			event.currentTarget.disabled = true;
 			PipBoyTravel.returnToMap();
@@ -579,10 +578,8 @@ Hooks.on("preMoveToken", (document, move, options) =>
 
 // "Encounter table" picker on Region configs, so terrain can override the
 // world default. Same injection pattern as the tile checkbox below.
-Hooks.on("renderRegionConfig", (app, html) => {
-	const element = html instanceof HTMLElement ? html : html?.[0];
-	const doc = app.document ?? app.object;
-	if (!element || !doc) return;
+Hooks.on("renderRegionConfig", (app, element) => {
+	const doc = app.document;
 	const flagName = `flags.${MODULE_ID}.encounterTable`;
 	if (element.querySelector(`[name="${flagName}"]`)) return;
 	const current = doc.getFlag(MODULE_ID, "encounterTable") ?? "";
@@ -617,7 +614,7 @@ Hooks.on("updateItem", (item) => PipBoyApp.refreshFor(item.parent));
 Hooks.on("deleteItem", (item) => PipBoyApp.refreshFor(item.parent));
 
 // Refresh open Pip-Boys when the party token moves, so the MAP re-centres on its
-// current position. We don't gate on `x`/`y` in the change set — v13/v14 commits
+// current position. We don't gate on `x`/`y` in the change set — Foundry commits
 // token movement in ways that don't always surface those keys here — instead we
 // refresh whenever the configured party/scene token updates and read its live
 // position in PipBoyApp#prepareMap.
@@ -638,7 +635,7 @@ function refreshMapForToken(tokenDoc, { everyTab = false } = {}) {
 	}
 }
 // `moveToken` fires when a move is committed (destination known immediately);
-// `updateToken` covers non-movement changes and other cores. An update that
+// `updateToken` covers non-movement changes. An update that
 // only touches flags changes nothing the MAP draws, and some modules write them
 // in bulk (Token Magic FX rewrites every token's filters when the GM loads), so
 // those don't redraw anyone's Pip-Boy.
@@ -656,10 +653,8 @@ Hooks.on("updateToken", (tokenDoc, change) => {
 // "Show on Pip-Boy map" checkbox in the Tile configuration sheet. The input is
 // named into our flag scope, so Foundry's form handling saves it with the rest
 // of the tile — no custom submit logic needed.
-Hooks.on("renderTileConfig", (app, html) => {
-	const element = html instanceof HTMLElement ? html : html?.[0];
-	const doc = app.document ?? app.object;
-	if (!element || !doc) return;
+Hooks.on("renderTileConfig", (app, element) => {
+	const doc = app.document;
 	const flagName = `flags.${MODULE_ID}.showOnMap`;
 	if (element.querySelector(`[name="${flagName}"]`)) return;
 	const checked = doc.getFlag(MODULE_ID, "showOnMap") ? "checked" : "";
@@ -671,9 +666,10 @@ Hooks.on("renderTileConfig", (app, html) => {
 			<input type="checkbox" name="${flagName}" ${checked} />
 		</div>
 		<p class="hint">${game.i18n.localize("SCORPIOUS_PIPBOY.TileShowOnMapHint")}</p>`;
-	// v13+ TileConfig is tabbed and its footer sits outside the tab panes, so
+	// TileConfig is tabbed and its footer sits outside the tab panes, so
 	// anchoring on the footer makes the checkbox show on every tab. Inject into
-	// the Appearance pane instead; fall back to the form end on older layouts.
+	// the Appearance pane instead. The tile palette, which fires this hook too,
+	// has no tabs: there it goes above the footer.
 	const tab = element.querySelector('.tab[data-tab="appearance"]');
 	if (tab) tab.appendChild(group);
 	else {

@@ -509,9 +509,9 @@ export class PipBoyApp extends HandlebarsApplicationMixin(DocumentSheetV2) {
 			.filter((t) => !t.hidden && t.texture?.src && t.getFlag(MODULE_ID, "showOnMap"))
 			.sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0) || (a.elevation ?? 0) - (b.elevation ?? 0))
 			.map((t) => {
-				// v14 anchors tiles at texture.anchorX/Y (default 0.5 = centre);
-				// v13 tiles have no anchor, i.e. 0 = top-left. x/y is where the
-				// anchor sits, so shift back to the top-left corner for CSS.
+				// Tiles are anchored at texture.anchorX/Y (default 0.5 = centre).
+				// x/y is where the anchor sits, so shift back to the top-left
+				// corner for CSS.
 				const ax = t.texture?.anchorX ?? 0;
 				const ay = t.texture?.anchorY ?? 0;
 				return {
@@ -533,7 +533,7 @@ export class PipBoyApp extends HandlebarsApplicationMixin(DocumentSheetV2) {
 		if (!game.settings.get(MODULE_ID, "worldMapEnabled")) return null;
 		const scene = game.scenes.get(game.settings.get(MODULE_ID, "worldMapSceneId"));
 		if (!scene) return null;
-		const bg = scene.background?.src ?? scene.img ?? null;
+		const bg = scene.firstLevel?.background?.src ?? null;
 		const tiles = this.#sceneTiles(scene);
 		// A scene built purely from tagged tiles has no background image but is
 		// still a perfectly good map.
@@ -556,7 +556,7 @@ export class PipBoyApp extends HandlebarsApplicationMixin(DocumentSheetV2) {
 	#localMapData() {
 		const scene = canvas?.scene;
 		if (!scene) return null;
-		const bg = scene.background?.src ?? scene.img ?? null;
+		const bg = scene.firstLevel?.background?.src ?? null;
 		const tiles = this.#sceneTiles(scene);
 		if (!bg && !tiles.length) return null;
 		const { fx, fy, hasToken } = this.#tokenCenter(scene, this.#findMyToken(scene));
@@ -1860,10 +1860,11 @@ export class PipBoyApp extends HandlebarsApplicationMixin(DocumentSheetV2) {
 			PipBoyApp.playSound("lightOff");
 			// Restore whatever light the token had before we lit it.
 			const prev = token.getFlag(MODULE_ID, "prevLight") ?? {};
+			const { ForcedDeletion } = foundry.data.operators;
 			await token.update({
 				light: prev,
-				[`flags.${MODULE_ID}.-=lightOn`]: null,
-				[`flags.${MODULE_ID}.-=prevLight`]: null,
+				[`flags.${MODULE_ID}.lightOn`]: new ForcedDeletion(),
+				[`flags.${MODULE_ID}.prevLight`]: new ForcedDeletion(),
 			});
 		} else {
 			PipBoyApp.playSound("lightOn");
@@ -1937,7 +1938,7 @@ export class PipBoyApp extends HandlebarsApplicationMixin(DocumentSheetV2) {
 	static async #onOpenSettings() {
 		const sheet = game.settings.sheet;
 		await sheet.render({ force: true });
-		// v13+ SettingsConfig is a CategoryBrowser whose sidebar tabs (group
+		// SettingsConfig is a CategoryBrowser whose sidebar tabs (group
 		// "categories") are keyed by package namespace; fall back to clicking the
 		// sidebar entry if the tab API doesn't take.
 		try {

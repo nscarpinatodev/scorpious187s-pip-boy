@@ -91,6 +91,8 @@ export class AmmoLog {
 		const damage = DialogD6 && app instanceof DialogD6;
 		if (!attack && !damage) return;
 
+		// The Fallout system's roll dialogs are the older Application kind, so their
+		// hook still passes jQuery.
 		const root = html instanceof HTMLElement ? html : html?.[0];
 		const button = root?.querySelector(".dialog-button.roll, [data-button='roll']");
 		if (!button) return;
